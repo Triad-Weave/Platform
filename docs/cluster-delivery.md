@@ -103,7 +103,7 @@ sequenceDiagram
   end
 ```
 
-Test good deployment, bad SHA, previous release restoration via one action, history query, stale revision, concurrent requests, duplicate request, controller restart after Git commit, failed health, unauthorized namespaces/app fields and absence of executor Git/cluster mutation permissions. Compare actual image digest before/after and Git commit; Sentinel verifies error recovery/mitigation separately. A placeholder finding is allowed for Sentinel G2, not fake deployment/alert.
+Test good deployment, bad SHA, previous release restoration via one action, history query, stale revision, concurrent requests, duplicate request, controller restart after Git commit, failed health, unauthorized namespaces/app fields and absence of executor Git/cluster mutation permissions. Compare actual image digest before/after and Git commit; Sentinel verifies error recovery/mitigation separately. Sentinel G2 permits a placeholder finding but requires a live deployment and alert.
 
 ## 5. Secrets and network enforcement
 

@@ -61,11 +61,11 @@ The shared-contract node denotes a logical interface boundary, not a new proxy o
 | Traces        | OTel and optional trace backend after Musts                                                         | PB-11 Should                                                               |
 | Eval          | JSON schema `eval-result/v1`, authenticated ingestion, persistent history                           | consumer contract fixtures and all three dashboard views                   |
 
-Do not pin unsupported old images simply to satisfy diagrams. Exact versions, digests, licenses, dependencies and known CVEs are reviewed in implementation tickets. A single broker, DB and storage instance are appropriate for the baseline deployment; they do not constitute HA.
+Select maintained images and review exact versions, digests, licenses, dependencies and known CVEs in implementation issues. A single broker, DB and storage instance are appropriate for the baseline deployment; they do not constitute HA.
 
 ### 3.1 Selection status and compatibility
 
-The direction agreed by the Lumen owner is local PostgreSQL, RabbitMQ, MinIO, KEDA and a configurable LiteLLM-based gateway, with shared Helm/GitOps and observability. This is not equivalent to joint approval of a pinned release. Each component lead records the image digest, license, release support, dependency scan, compatibility test and rollback plan before adopting an artifact. No unsupported package is treated as accepted merely because a diagram names it.
+The direction agreed by the Lumen owner is local PostgreSQL, RabbitMQ, MinIO, KEDA and a configurable LiteLLM-based gateway, with shared Helm/GitOps and observability. This is not equivalent to joint approval of a pinned release. Each component lead records the image digest, license, release support, dependency scan, compatibility test and rollback plan before adopting an artifact. Adoption requires the recorded compatibility and security review.
 
 | Consumer | Product stack                                       | Platform capabilities required                                                                                          |
 | -------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -487,7 +487,7 @@ Review gate: G1 (Day 4 written review, Day 5 mentor review). Direction agreed by
 
 #### 11.2.1 Decisions and owners
 
-This register separates accepted direction from unresolved release/configuration choices. The platform repository is the authoritative location once established. Do not interpret an implementation proposal, estimate or fixture as a reviewed decision or a deployed service. Both other platform members approve each PR. The mentor reference architecture is compared when supplied; material deviation is documented in an ADR and reviewed.
+This register separates accepted direction from unresolved release/configuration choices. This repository is the authoritative source for shared platform design and contracts. Decision approval and implementation verification are tracked separately. Both other platform members approve each PR. Compare the mentor reference architecture during design review; document and review material deviations in an ADR.
 
 | ID    | Decision / required outcome                                                                    | Responsible lead                       | Remaining action                                                                                                             | Target      | Ticket         |
 | ----- | ---------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------- |
@@ -526,7 +526,7 @@ This register separates accepted direction from unresolved release/configuration
 
 #### 11.2.3 Review evidence register
 
-No review approvals are claimed at preparation. Record the actual PR/meeting, review date, reviewer, affected PD/ADR, finding, disposition and next owner/gate.
+Record each review with its PR or meeting reference, date, reviewer, affected decision or ADR, finding, disposition, owner and target gate.
 
 | Required evidence                                                                        | Status                          |
 | ---------------------------------------------------------------------------------------- | ------------------------------- |
@@ -539,7 +539,7 @@ No review approvals are claimed at preparation. Record the actual PR/meeting, re
 | Exact pinned release, capability/security and budget-concurrency probes                  | Pending implementation evidence |
 | G2/G3/G4 actual integrated tests                                                         | Pending                         |
 
-At the Day 4/5 review, freeze the contract revision or record an explicit unresolved decision with owner/due gate. Do not mark a Must met based on documents alone. No provider call with money or private data without approval. For a slipped gate, remove Should/Could work before Musts and reallocate capacity with mentor/team. After the platform repo is created, add actual issue/PR URLs to the register and product traceability; no invented issue numbers.
+At the Day 4/5 review, freeze the contract revision or record an explicit unresolved decision with owner/due gate. Do not mark a Must met based on documents alone. No provider call with money or private data without approval. For a slipped gate, remove Should/Could work before Musts and reallocate capacity with mentor/team. Link decision records and product traceability to the corresponding platform issues and pull requests.
 
 ## 12. Requirement traceability and acceptance
 
@@ -568,9 +568,9 @@ A separate [requirements traceability matrix](requirements-traceability.md) expa
 ## 13. Sources and review status
 
 - Shared layer: platform baseline and ways of working (2026-11-14), pp. 2–7.
-- Lumen SRS pp. 2–8; local staged architecture v0.3.1, remote base v0.2.1; [remote architecture](https://github.com/Triad-Weave/Lumen/blob/feature/01-design-review/docs/architecture.md).
+- Lumen SRS pp. 2–8; [Lumen architecture](https://github.com/Triad-Weave/Lumen/blob/feature/01-design-review/docs/architecture.md).
 - [Folio architecture](https://github.com/Triad-Weave/Folio/blob/develop/docs/architecture/README.md), blob db4020aafd1f4f3836f93653e6c5d058f70f2ca3; Folio SRS pp. 2–8.
-- Sentinel SRS pp. 2–9; supplied Sentinel Architecture & Build Prompt pp. 3–5, 17–18, 39–40, 47–49; [verification report](https://github.com/Triad-Weave/sentinel-incident-response-platform/blob/chore/initial-import/docs/verification-report.md). The separate referenced Observability tab is not supplied as a standalone source; confirm its registry schema with Sentinel owner.
+- Sentinel SRS pp. 2–9; Sentinel Architecture & Build Prompt pp. 3–5, 17–18, 39–40, 47–49; [verification report](https://github.com/Triad-Weave/sentinel-incident-response-platform/blob/chore/initial-import/docs/verification-report.md). PLT-03 reconciles the Sentinel observability design and registry schema with the observability lead.
 - [Neon updated free storage](https://neon.com/blog/neon-free-plan-1-gb-per-project), [LiteLLM config](https://docs.litellm.ai/docs/proxy/configs), [providers](https://docs.litellm.ai/docs/providers), [budgets](https://docs.litellm.ai/docs/proxy/users), [OpenRouter limits](https://openrouter.ai/pricing), checked 2026-12-04. Provider limits and model support change.
 
-The Lumen owner has agreed the overall direction; specific contracts and implementation selections remain pending peer agreement, mentor design review and measured implementation verification. Neither repository creation nor deployment nor review approval is implied.
+The Lumen owner has agreed the overall direction; specific contracts and implementation selections remain pending peer agreement, mentor design review and measured implementation verification. Deployment and review evidence are tracked against the corresponding gates.

@@ -1,6 +1,6 @@
 # Platform requirement coverage
 
-Source: Shared layer baseline §§3–6 (2026-11-14). All 17 baseline requirements retained: 13 Must, 3 Should, 1 Could. Primary tickets are stable planning identifiers, not GitHub numbers. All actual execution states pending; fill evidence links only after run.
+Source: Shared layer baseline §§3–6 (2026-11-14). All 17 baseline requirements retained: 13 Must, 3 Should, 1 Could. The primary ticket column identifies the responsible platform issue. Record execution status and evidence at the corresponding acceptance gate.
 
 | Requirement | Priority | Required outcome                                                                 | Primary   | Related tickets                                                        | Design                                        | Mapped tests                                               | Gate        | Evidence required                                    |
 | ----------- | -------- | -------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------- | ----------- | ---------------------------------------------------- |
