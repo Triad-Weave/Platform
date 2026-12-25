@@ -7,7 +7,7 @@ Shared cloud-native platform for Lumen, Folio and Sentinel, providing Kubernetes
 | Repository     | [Triad-Weave/Platform](https://github.com/Triad-Weave/Platform) |
 | Design version | 0.1.0                                                           |
 | Updated        | 2026-12-06                                                      |
-| Status         | Architecture design; joint and mentor review pending            |
+| Status         | G1 shared-service candidate; both peer approvals pending        |
 | Scope          | Shared baseline PB-01–17, four-week mentorship                  |
 
 ## Products

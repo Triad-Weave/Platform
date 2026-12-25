@@ -22,6 +22,8 @@ Source: Shared layer baseline §§3–6 (2026-11-14). All 17 baseline requiremen
 | PB-16       | Should   | Golden-path onboarding under 30 minutes                                          | PLT-20    | PLT-20                                                                 | cluster-delivery.md §6                        | PLT-20-TC-01/02                                            | G4 optional | Measured teammate onboarding or deferral             |
 | PB-17       | Could    | Managed Kubernetes infrastructure as code                                        | PLT-21    | PLT-21                                                                 | cluster-delivery.md §6                        | PLT-21-TC-01/02                                            | G4 optional | Approved plan/live evidence or deferral              |
 
+**PLT-01 design verification:** [G1 technical review/dispositions](architecture.md#1124-plt-01-technical-review-and-disposition-2026-12-25) and [contract fixtures](fixtures/plt-01-contracts.json) cover PB-12 (P-001/P-002/P-003, PLT-08/09/10), PB-13 (P-002, PLT-11), PB-14/PB-08 (P-004/P-005, PLT-12/13) and PB-02 resource checks (PLT-17). All are design candidates, not evidence of successful implementation. PLT-01-TC-01/02 source review and risk plans recorded; actual service probes and TC-03 peer approval pending. No change to mandatory targets.
+
 ## Product handoff coverage
 
 | Consumer request            | Requirement / source                                            | Platform issue(s) | Product acceptance                                                     |

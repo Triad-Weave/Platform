@@ -1,0 +1,313 @@
+{
+  "purpose": "PLT-01 design-only fixtures; all identifiers, costs, caps and outcomes are synthetic. No real credentials, model enrollment or runtime test results.",
+  "contract_version": 1,
+  "queue_envelope_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "schema_version",
+      "event_id",
+      "project",
+      "event_type",
+      "correlation_id",
+      "created_at",
+      "payload"
+    ],
+    "properties": {
+      "schema_version": { "const": 1 },
+      "event_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "project": { "enum": ["lumen", "folio", "sentinel"] },
+      "event_type": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "created_at": { "type": "string", "format": "date-time" },
+      "payload": { "type": "object" }
+    },
+    "additionalProperties": false
+  },
+  "queue_cases": [
+    {
+      "name": "valid_lumen_registration",
+      "schema_valid": true,
+      "amqp": {
+        "vhost": "/lumen",
+        "exchange": "lumen.ingestion.exchange",
+        "routing_key": "lumen.ingestion",
+        "message_id": "example-event-1",
+        "delivery_mode": 2,
+        "content_type": "application/json"
+      },
+      "body": {
+        "schema_version": 1,
+        "event_id": "example-event-1",
+        "project": "lumen",
+        "event_type": "document.ingestion.requested",
+        "correlation_id": "example-request-1",
+        "created_at": "2026-12-25T00:00:00Z",
+        "payload": {
+          "document_version_id": "example-version-1",
+          "generation": 1
+        }
+      }
+    },
+    {
+      "name": "invalid_schema_version",
+      "schema_valid": false,
+      "body": {
+        "schema_version": 2,
+        "event_id": "example-event-1",
+        "project": "lumen",
+        "event_type": "document.ingestion.requested",
+        "correlation_id": "example-request-1",
+        "created_at": "2026-12-25T00:00:00Z",
+        "payload": {
+          "document_version_id": "example-version-1",
+          "generation": 1
+        }
+      }
+    },
+    {
+      "name": "missing_event_identity",
+      "schema_valid": false,
+      "body": {
+        "schema_version": 1,
+        "project": "folio",
+        "event_type": "example.invoice.requested",
+        "correlation_id": "example-request-2",
+        "created_at": "2026-12-25T00:00:00Z",
+        "payload": {}
+      }
+    }
+  ],
+  "queue_behavior_cases": [
+    {
+      "name": "cross_project_vhost",
+      "authenticated_project": "folio",
+      "vhost": "/lumen",
+      "expected": "deny"
+    },
+    {
+      "name": "same_event_redelivery",
+      "event_id": "example-event-1",
+      "generation": 1,
+      "expected": "no duplicate committed version or chunk; no extra failure on committed no-op"
+    },
+    {
+      "name": "fifth_failure_dlx_unavailable",
+      "failure_count": 5,
+      "expected": "persist terminal status and parking obligation before ACK; reconcile with confirms"
+    },
+    {
+      "name": "manual_replay",
+      "old_generation": 1,
+      "new_generation": 2,
+      "old_event_id": "example-event-1",
+      "new_event_id": "example-event-2",
+      "expected": "new authorized processing; old generation fenced"
+    }
+  ],
+  "gateway_requests": [
+    {
+      "project": "lumen",
+      "method": "POST",
+      "path": "/v1/embeddings",
+      "headers": {
+        "X-LLM-Feature": "query_embedding",
+        "X-Request-ID": "example-query-1"
+      },
+      "body": { "model": "lumen-embedding", "input": ["synthetic text"] },
+      "expected": "admit only if pinned model/config and quotas verified"
+    },
+    {
+      "project": "folio",
+      "key_scope": "ci",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": { "X-LLM-Feature": "ci", "X-Request-ID": "example-ci-1" },
+      "body": {
+        "model": "folio-tier1",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              { "type": "text", "text": "Synthetic invoice page 1 of 1" },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,<synthetic-image-placeholder>",
+                  "detail": "high"
+                }
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256
+      },
+      "expected": "documentation example only; real fixture must replace placeholder with bounded PNG; enforce project and CI caps"
+    },
+    {
+      "project": "sentinel",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "headers": {
+        "X-LLM-Feature": "investigation",
+        "X-Request-ID": "example-investigation-1"
+      },
+      "body": {
+        "model": "sentinel-agent",
+        "messages": [{ "role": "user", "content": "Synthetic alert" }],
+        "max_tokens": 256
+      },
+      "expected": "admit only if approved model, feature, request bounds and budget; no tool execution at gateway"
+    }
+  ],
+  "usage_known_example": {
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "project": "sentinel",
+    "feature": "investigation",
+    "alias": "sentinel-agent",
+    "provider": "fixture",
+    "model": "fixture-model",
+    "route_revision": "fixture-v1",
+    "price_revision": "fixture-price-v1",
+    "attempts": 1,
+    "cost_usd": "0.010000",
+    "latency_ms": 120,
+    "budget_period": "2026-12-25",
+    "outcome": "complete",
+    "usage_status": "known",
+    "settlement_state": "settled",
+    "usage": {
+      "prompt_tokens": 200,
+      "completion_tokens": 50,
+      "total_tokens": 250
+    }
+  },
+  "usage_unknown_example": {
+    "request_id": "00000000-0000-4000-8000-000000000002",
+    "project": "lumen",
+    "feature": "answer",
+    "alias": "lumen-chat",
+    "provider": "fixture",
+    "model": "fixture-model",
+    "route_revision": "fixture-v1",
+    "price_revision": "fixture-price-v1",
+    "attempts": 1,
+    "cost_usd": null,
+    "latency_ms": 500,
+    "budget_period": "2026-12-25",
+    "outcome": "timeout",
+    "usage_status": "unknown",
+    "settlement_state": "pending_reconciliation",
+    "usage": null
+  },
+  "budget_snapshot_example": {
+    "project": "sentinel",
+    "daily_budget_usd": "5.000000",
+    "spent_usd": "4.900000",
+    "reserved_usd": "0.060000",
+    "remaining_usd": "0.040000",
+    "reset_at": "2026-12-26T00:00:00Z"
+  },
+  "error_cases": [
+    {
+      "case": "invalid_key",
+      "http": 401,
+      "error": {
+        "code": "INVALID_KEY",
+        "message": "Invalid credential",
+        "request_id": "fixture-1"
+      },
+      "provider_dispatch": false
+    },
+    {
+      "case": "wrong_project_alias",
+      "http": 403,
+      "error": {
+        "code": "MODEL_NOT_ALLOWED",
+        "message": "Model not allowed",
+        "request_id": "fixture-2"
+      },
+      "provider_dispatch": false
+    },
+    {
+      "case": "missing_feature",
+      "http": 403,
+      "error": {
+        "code": "FEATURE_NOT_ALLOWED",
+        "message": "Feature not allowed",
+        "request_id": "fixture-3"
+      },
+      "provider_dispatch": false
+    },
+    {
+      "case": "budget_exhaustion",
+      "http": 429,
+      "error": {
+        "code": "BUDGET_EXHAUSTED",
+        "message": "Daily allowance exhausted",
+        "request_id": "fixture-4"
+      },
+      "provider_dispatch": false
+    },
+    {
+      "case": "rate_limit",
+      "http": 429,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Rate limit reached",
+        "request_id": "fixture-5"
+      },
+      "provider_dispatch": false
+    },
+    {
+      "case": "ledger_unavailable",
+      "http": 503,
+      "error": {
+        "code": "LEDGER_UNAVAILABLE",
+        "message": "Accounting unavailable",
+        "request_id": "fixture-6"
+      },
+      "provider_dispatch": false
+    },
+    {
+      "case": "model_price_unverified",
+      "http": 503,
+      "error": {
+        "code": "ROUTE_UNAVAILABLE",
+        "message": "Model route unavailable",
+        "request_id": "fixture-7"
+      },
+      "provider_dispatch": false
+    }
+  ],
+  "admission_cases": [
+    {
+      "case": "three_concurrent_one_fits",
+      "limit_usd": "5.00",
+      "spent_usd": "4.90",
+      "reservation_candidates_usd": ["0.06", "0.06", "0.06"],
+      "expected_admitted": 1,
+      "expected_denied": 2
+    },
+    {
+      "case": "unknown_usage_after_timeout",
+      "expected": "keep reservation pending reconciliation; no zero cost and no automatic refund"
+    },
+    {
+      "case": "ci_subcap_exhausted",
+      "expected": "reject CI even if total project has balance"
+    },
+    {
+      "case": "zero_price_rpm_exhausted",
+      "expected": "reject without dispatch"
+    },
+    {
+      "case": "stream_error_after_content",
+      "expected": "typed SSE error and close without successful DONE; retrieve usage"
+    },
+    {
+      "case": "cross_project_usage_lookup",
+      "expected": "404 without revealing existence"
+    }
+  ]
+}

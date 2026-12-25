@@ -2,7 +2,7 @@
 
 ## 1. Scope and authority
 
-The mentorship SRSs and shared platform baseline determine functionality, local deployment, 20 working days, Must/Should/Could, G1–G4, review ring and platform ownership. SENG 34213 System Development Project Guidelines (2026) are used as engineering standards: §§3.2–3.4 Git/commits, §§4.1–4.3 tickets, §5 code/reviews, §§6.2–6.4 testing, §7 CI, §8 security, Appendix A DoD. The mentorship schedule and local deployment requirements govern delivery. Product boards track product work; the Shared Platform board tracks shared infrastructure. Design reviews apply to design issues; implementation standards apply to executable changes. Significant design deviation after review requires a new/superseding ADR, peer/mentor review and updated design/traceability.
+The mentorship SRSs and shared platform baseline determine functionality, local deployment, 20 working days, Must/Should/Could, G1–G4, review ring and platform ownership. SENG 34213 System Development Project Guidelines (2026) are used as engineering standards: §§3.2–3.4 Git/commits, §§4.1–4.3 tickets, §5 code/reviews, §§6.2–6.4 testing, §7 CI, §8 security, Appendix A DoD. The mentorship schedule and local deployment requirements govern delivery. Product boards track product work; the Shared Platform board tracks shared infrastructure. Design reviews apply to design issues; implementation standards apply to executable changes. Significant design deviation after review requires a new/superseding ADR, peer and team review and updated design/traceability.
 
 ## 2. Repository workflow
 
@@ -19,7 +19,7 @@ Protected `main` releases, `develop` default/integration; `feature/XX-slug`, `fi
 | Area        | `area:shared-services`, `area:delivery`, `area:observability`, `area:platform`                                                                                           |
 | Scope       | `scope:must`, `scope:stretch`                                                                                                                                            |
 
-Set issue ownership, reviewers, labels, milestone and phase. Use native GitHub issue relationships for dependencies. Review at stand-up daily 15 minutes, platform blockers first. Day 4 written reviews, Day 5 mentor, Friday cross-demo, Week 3+ steward rotation. The weekly AI-assisted development log records delegated work, rejected suggestions and one identified mistake. Maintain README prerequisites, setup commands, deployment URLs, CI status and coverage links as implementation progresses. Record reviews, risks, decisions, effort and acceptance evidence before closing issues.
+Set issue ownership, reviewers, labels, milestone and phase. Use native GitHub issue relationships for dependencies. Review at stand-up daily 15 minutes, platform blockers first. Day 4 written reviews, Day 5 team design review, Friday cross-demo, Week 3+ steward rotation. The weekly AI-assisted development log records delegated work, rejected suggestions and one identified mistake. Maintain README prerequisites, setup commands, deployment URLs, CI status and coverage links as implementation progresses. Record reviews, risks, decisions, effort and acceptance evidence before closing issues.
 
 ## 3. Coding and configuration standards
 
