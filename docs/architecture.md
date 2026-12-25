@@ -2,9 +2,9 @@
 
 | Property | Value                                                         |
 | -------- | ------------------------------------------------------------- |
-| Status   | Owner-agreed direction; joint and mentor review pending       |
-| Version  | 0.1.0                                                         |
-| Date     | 2026-12-06                                                    |
+| Status   | G1 shared-service candidate; joint approval pending           |
+| Version  | 0.1.1                                                         |
+| Date     | 2026-12-25                                                    |
 | Scope    | PB-01–PB-17; three product consumer contracts                 |
 | Target   | Local Kubernetes; portable across supported host environments |
 
@@ -48,18 +48,18 @@ The shared-contract node denotes a logical interface boundary, not a new proxy o
 
 ## 3. Technology selections
 
-| Area          | Proposal                                                                                            | Verification before approval                                               |
-| ------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Kubernetes    | k3d/k3s with enforced NetworkPolicy, Kubernetes >=1.30 subject to current supported release         | deny/allow probes; Windows/WSL and Linux fresh clone                       |
-| Delivery      | Helm library, Argo CD, SHA-tagged registry images, sealed secrets                                   | template/render, actual reconciliation and rollback                        |
-| Database      | Single local PostgreSQL with pgvector; StatefulSet and PVC                                          | roles, pgvector, persistence, memory, pool limits                          |
-| Broker        | RabbitMQ durable classic queues on single persistent node initially                                 | confirms, crash/redelivery, DLQ, memory; quorum not assumed HA on one node |
-| Storage       | MinIO, pinned reviewed build and PVC                                                                | licensing/build/security review, signed POST limits, CORS and persistence  |
-| Scaling       | KEDA RabbitMQ scaler                                                                                | authentication, backlog, scale back, resource budgets                      |
-| Model gateway | LiteLLM proxy with persistent usage and strict admission test; minimal gateway-side guard if needed | actual provider/feature matrix, quota/concurrency/restart tests            |
-| Telemetry     | OTel Collector, Prometheus, Loki, Grafana, Alertmanager                                             | request ID, dashboards by labels, routed alerts, resource footprint        |
-| Traces        | OTel and optional trace backend after Musts                                                         | PB-11 Should                                                               |
-| Eval          | JSON schema `eval-result/v1`, authenticated ingestion, persistent history                           | consumer contract fixtures and all three dashboard views                   |
+| Area          | Proposal                                                                                    | Verification before approval                                               |
+| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Kubernetes    | k3d/k3s with enforced NetworkPolicy, Kubernetes >=1.30 subject to current supported release | deny/allow probes; Windows/WSL and Linux fresh clone                       |
+| Delivery      | Helm library, Argo CD, SHA-tagged registry images, sealed secrets                           | template/render, actual reconciliation and rollback                        |
+| Database      | Single local PostgreSQL with pgvector; StatefulSet and PVC                                  | roles, pgvector, persistence, memory, pool limits                          |
+| Broker        | RabbitMQ durable classic queues on single persistent node initially                         | confirms, crash/redelivery, DLQ, memory; quorum not assumed HA on one node |
+| Storage       | MinIO, pinned reviewed build and PVC                                                        | licensing/build/security review, signed POST limits, CORS and persistence  |
+| Scaling       | KEDA RabbitMQ scaler                                                                        | authentication, backlog, scale back, resource budgets                      |
+| Model gateway | LiteLLM behind persistent atomic admission guard; native substitute only if proven          | actual provider/feature matrix, quota/concurrency/restart tests            |
+| Telemetry     | OTel Collector, Prometheus, Loki, Grafana, Alertmanager                                     | request ID, dashboards by labels, routed alerts, resource footprint        |
+| Traces        | OTel and optional trace backend after Musts                                                 | PB-11 Should                                                               |
+| Eval          | JSON schema `eval-result/v1`, authenticated ingestion, persistent history                   | consumer contract fixtures and all three dashboard views                   |
 
 Select maintained images and review exact versions, digests, licenses, dependencies and known CVEs in implementation issues. A single broker, DB and storage instance are appropriate for the baseline deployment; they do not constitute HA.
 
@@ -206,7 +206,7 @@ The Sentinel 2.5 GB product request and the platform observability allocation re
 | Folio    | G2 real invoice with durable status; 50 invoices with killed worker; 60 labelled invoices and 20-invoice CI subset | Zero duplicates/losses; field accuracy ≥95% baseline; straight-through ≥70% baseline; median ≤30s; mean cost ≤$0.02 baseline; CI ≤10min and ≤$0.50 |
 | Sentinel | G2 actual fault/alert/incident; at least 8 scenarios with real tools; approval and rollback                        | Each Must fault alert ≤3min; median finding ≤3min; ≥6/8 correct baseline; mean ≤$0.25 baseline; read-only tools and no secret leakage              |
 
-Targets marked baseline are reviewed with the mentor after the first eval run on Day 15. Platform tests do not replace product acceptance. No baseline tuning before dataset freeze; retain exact corpus/model/config/commit identity. If capacity or budget fails, document actual evidence and remove optional scope first, never reduce a Must.
+Targets marked baseline remain unchanged and are reviewed with the team after the first eval run on Day 15. Platform tests do not replace product acceptance. No baseline tuning before dataset freeze; retain exact corpus/model/config/commit identity. If capacity or budget fails, document actual evidence and remove optional scope first, never reduce a Must.
 
 ## 11. Decision records (proposed)
 
@@ -223,7 +223,7 @@ Targets marked baseline are reviewed with the mentor after the first eval run on
 
 ### 11.1 Detailed decision records
 
-The following eight proposed records form part of the initial architecture. Their IDs remain stable for traceability. Joint and mentor approval is pending; extract separate ADR files only when the reviewed baseline or later changes warrant them.
+The following eight proposed records form part of the initial architecture. Their IDs remain stable for traceability. Joint peer approval remains pending; extract separate ADR files only when the reviewed baseline or later changes warrant them.
 
 #### P-001: In-cluster PostgreSQL and isolated roles
 
@@ -247,7 +247,7 @@ One PostgreSQL + pgvector StatefulSet and PVC; isolated databases and least-priv
 
 **Consequences and risks**
 
-Local maintenance, backups and pool sizing are required. Sentinel six product databases across cohort; >=200 connection request subject to tests.
+Local maintenance, backups and pool sizing are required. Six product databases across the cohort (four Sentinel, one each Lumen/Folio); >=200 connection request subject to tests.
 
 **Verification and review**
 
@@ -302,11 +302,11 @@ Lumen and Folio require protected original documents. Public/remote routes break
 
 **Decision**
 
-Private buckets and separate PVC; signed bounded staging only if tested, otherwise bounded API streaming.
+Private buckets and separate PVC; bounded API streaming for the initial integration; signed staging only if tested. MinIO source build is a conditional candidate; reject unsafe or noncompliant build.
 
 **Alternatives considered**
 
-- **Selected:** Private buckets and separate PVC; signed bounded staging only if tested, otherwise bounded API streaming.
+- **Selected:** Private buckets and separate PVC; bounded API streaming for the initial integration; signed staging only if tested. MinIO source build is a conditional candidate; reject unsafe or noncompliant build.
 - **Rejected:** Public buckets, arbitrary signed writes to final keys, external object storage. Public/remote routes break confidentiality or data locality; client mutable original breaks hash guarantee.
 
 **Consequences and risks**
@@ -366,11 +366,11 @@ All model calls share one controlled gateway. Concurrent calls can overspend; ti
 
 **Decision**
 
-Atomic pre-dispatch cost and quota reservation; native LiteLLM if proven, minimal gateway guard otherwise.
+Atomic pre-dispatch cost and quota reservation with an internal guard by default; native LiteLLM only if equivalently proven and license-compatible.
 
 **Alternatives considered**
 
-- **Selected:** Atomic pre-dispatch cost and quota reservation; native LiteLLM if proven, minimal gateway guard otherwise.
+- **Selected:** Atomic pre-dispatch cost and quota reservation with an internal guard by default; native LiteLLM only if equivalently proven and license-compatible.
 - **Rejected:** Check spent counter only after upstream call. Concurrent calls can overspend; timeout and stream cancellation can still incur cost.
 
 **Consequences and risks**
@@ -483,24 +483,24 @@ See [consumer contracts](contracts.md).
 
 ### 11.2 Joint design review and integration decision register
 
-Review gate: G1 (Day 4 written review, Day 5 mentor review). Direction agreed by Lumen owner; other members’ approval and implementation evidence pending.
+Review gate: G1 (Day 4 written peer review and Day 5 team design review). Direction agreed by Lumen owner; new contract defaults are candidates for owner adoption and both peers’ approval. Implementation evidence pending.
 
 #### 11.2.1 Decisions and owners
 
-This register separates accepted direction from unresolved release/configuration choices. This repository is the authoritative source for shared platform design and contracts. Decision approval and implementation verification are tracked separately. Both other platform members approve each PR. Compare the mentor reference architecture during design review; document and review material deviations in an ADR.
+This register separates accepted direction from unresolved release/configuration choices. This repository is the authoritative source for shared platform design and contracts. Decision approval and implementation verification are tracked separately. Both other platform members approve each PR. Compare the reference architecture, if provided. Document material deviations in a reviewed ADR; do not relax SRS Musts.
 
 | ID    | Decision / required outcome                                                                    | Responsible lead                       | Remaining action                                                                                                             | Target      | Ticket         |
 | ----- | ---------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------- |
 | PD-01 | One local platform, product development in parallel, dedicated Platform repo                   | All three                              | Establish repo, board, reviews; do not finish all products before platform                                                   | G1          | PLT-01–03      |
-| PD-02 | Local PostgreSQL + pgvector, persistent storage and isolated roles; no Neon for Lumen          | @ishara-dhanushan                      | Pin image/extension, registry, persistence and pool budgets; verify Sentinel >=200 requested ceiling                         | G1/G2       | PLT-08         |
-| PD-03 | Durable RabbitMQ and per-project queue/DLQ                                                     | @ishara-dhanushan                      | Confirm classic vs quorum, scoped vhosts, durable retry/parking envelope and five-failure accounting                         | G1/G2       | PLT-09         |
-| PD-04 | Private MinIO, persistent volume, bounded signed staging or API fallback                       | @ishara-dhanushan + @IsuruKRanasundara | Review build/license, disk, policy, actual ingress host/CORS/content-length and final immutable bytes                        | G1/G2       | PLT-10         |
-| PD-05 | KEDA authenticated queue scaling                                                               | @ishara-dhanushan                      | Pin scaler mode/target, resource limits; Lumen 1–5 and back, Sentinel 1–2, Folio agreed bounds                               | G2/G4       | PLT-11         |
-| PD-06 | Provider-independent LiteLLM-based gateway, stable approved aliases                            | @ishara-dhanushan                      | Pin supported release; test exact provider/model capabilities and config switching; approve catalog and egress               | G1/G2       | PLT-12         |
-| PD-07 | Strict project daily budget, separate Folio CI allowance, per-feature usage, free-route quotas | @ishara-dhanushan                      | Measure native concurrent admission; minimal guard if needed; approve dollar amounts, pricing, day reset, retry/cancel rules | G1/G2/G3    | PLT-13         |
+| PD-02 | Local PostgreSQL + pgvector, persistent storage and isolated roles; no Neon for Lumen          | @ishara-dhanushan                      | Candidate registry and 121/200 pool envelope; PLT-08 pin image/extension, verify actual memory, persistence and role deny    | G1/G2       | PLT-08         |
+| PD-03 | Durable RabbitMQ and per-project queue/DLQ                                                     | @ishara-dhanushan                      | Classic durable queues, scoped /project vhosts and scheduled outbox selected; PLT-09 confirm crash/DLQ                       | G1/G2       | PLT-09         |
+| PD-04 | Private MinIO, persistent volume, bounded signed staging or API fallback                       | @ishara-dhanushan + @IsuruKRanasundara | API-first; MinIO archived source candidate requires build/license/CVE check; immutable originals and optional signing proof  | G1/G2       | PLT-10         |
+| PD-05 | KEDA authenticated queue scaling                                                               | @ishara-dhanushan                      | Candidate target 1 ready, 15s poll/60s stabilization; Lumen 1–5, Sentinel 1–2, Folio proposed 1–2; verify capacity           | G2/G4       | PLT-11         |
+| PD-06 | Provider-independent LiteLLM-based gateway, stable approved aliases                            | @ishara-dhanushan                      | LiteLLM v1.115.1 spike candidate; exact tag/license/digest and route capabilities/price/egress still to verify               | G1/G2       | PLT-12         |
+| PD-07 | Strict project daily budget, separate Folio CI allowance, per-feature usage, free-route quotas | @ishara-dhanushan                      | UTC, atomic guard default, scoped CI/provider quotas; prove native only if equivalent; approve actual caps/prices            | G1/G2/G3    | PLT-13         |
 | PD-08 | Lumen embedding identity pinned; controlled replacement index before activation                | @ishara-dhanushan                      | Agree actual embedding model/revision, dimensions, tokenizer/preprocessing, TPM and throughput with gateway                  | G2/G3       | PLT-12, LUM-07 |
-| PD-09 | Folio tier 1/2 structured/multimodal and CI gate                                               | @IsuruKRanasundara + @ishara-dhanushan | Agree worker PDF/image preprocessing, exact model capability, tier configuration, CI budget and gate access                  | G1/G3       | PLT-06, 12, 13 |
-| PD-10 | Sentinel tool-calling agent and model usage; no model-controlled mutation                      | @NadeeshaMedagama + @ishara-dhanushan  | Agree actual agent/judge aliases and feature contract; validate approved model tool/schema output, limits and cost           | G1/G3       | PLT-12/13      |
+| PD-09 | Folio tier 1/2 structured/multimodal and CI gate                                               | @IsuruKRanasundara + @ishara-dhanushan | ADR-006 PNG data URL envelope; verify 10 images/45 MiB both tiers, CI cap and delivery access                                | G1/G3       | PLT-06, 12, 13 |
+| PD-10 | Sentinel tool-calling agent and model usage; no model-controlled mutation                      | @NadeeshaMedagama + @ishara-dhanushan  | X-LLM-Feature, typed errors, cost metadata and scoped budget/usage candidate; actual tools/model/cost and consumer migration | G1/G3       | PLT-12/13      |
 | PD-11 | k3d/k3s candidate local distribution, actual CNI enforcement, reproducible lifecycle           | @IsuruKRanasundara                     | Pin supported version >=1.30 per Sentinel request, test Windows/Linux, storage retention, namespace/policy/egress            | G1/G2       | PLT-04         |
 | PD-12 | Shared Helm library and reusable CI                                                            | @IsuruKRanasundara                     | Agree OCI coordinates, values schema, probes/metrics, SHA/digest, runner, branch protection                                  | G1/G2       | PLT-05/06      |
 | PD-13 | Argo CD GitOps and scoped rollback/history                                                     | @IsuruKRanasundara                     | Align exact Sentinel resource/API schema, admission, history, Git authority and 30s reconciliation request; verify live      | G1/G2/G4    | PLT-07         |
@@ -528,18 +528,45 @@ This register separates accepted direction from unresolved release/configuration
 
 Record each review with its PR or meeting reference, date, reviewer, affected decision or ADR, finding, disposition, owner and target gate.
 
-| Required evidence                                                                        | Status                          |
-| ---------------------------------------------------------------------------------------- | ------------------------------- |
-| Shared-services design: written Folio and Sentinel review                                | Pending                         |
-| Delivery design: written Lumen and Sentinel review                                       | Pending                         |
-| Observability design: written Lumen and Folio review                                     | Pending                         |
-| Product review ring: Folio reviews Lumen, Lumen reviews Sentinel, Sentinel reviews Folio | Pending actual links            |
-| Day 5 mentor review of platform shares                                                   | Pending                         |
-| Reference architecture comparison and resulting decisions                                | Pending reference delivery      |
-| Exact pinned release, capability/security and budget-concurrency probes                  | Pending implementation evidence |
-| G2/G3/G4 actual integrated tests                                                         | Pending                         |
+| Required evidence                                                                        | Status                                 |
+| ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| Shared-services design: written Folio and Sentinel review                                | Pending                                |
+| Delivery design: written Lumen and Sentinel review                                       | Pending                                |
+| Observability design: written Lumen and Folio review                                     | Pending                                |
+| Product review ring: Folio reviews Lumen, Lumen reviews Sentinel, Sentinel reviews Folio | Pending actual links                   |
+| Day 5 team review of platform designs                                                    | Pending                                |
+| Reference architecture comparison and resulting decisions                                | Not supplied; comparison not performed |
+| Exact pinned release, capability/security and budget-concurrency probes                  | Pending implementation evidence        |
+| G2/G3/G4 actual integrated tests                                                         | Pending                                |
 
-At the Day 4/5 review, freeze the contract revision or record an explicit unresolved decision with owner/due gate. Do not mark a Must met based on documents alone. No provider call with money or private data without approval. For a slipped gate, remove Should/Could work before Musts and reallocate capacity with mentor/team. Link decision records and product traceability to the corresponding platform issues and pull requests.
+At the written peer/team G1 review, freeze the contract revision or record an explicit unresolved decision with owner/due gate. Do not mark a Must met based on documents alone. No provider call with money or private data without approval. For a slipped gate, remove Should/Could work before Musts and reallocate capacity with the team. Link decision records and product traceability to the corresponding platform issues and pull requests.
+
+#### 11.2.4 PLT-01 technical review and disposition (2026-12-25)
+
+Reviewed original 14 Nov SRSs and platform baseline, Dec 7 cross-project review, Lumen feature/01-design-review c205086eb4c040e3f0dea40f92dac679896af37b, Platform candidate base a26c91c385efe0c814757a5d7ad3fbb0045e390f, Folio develop a4e3a46f9c1850443db648bd79b7686729c79375 including ADR-006, and Sentinel chore/initial-import 0013dd65324636fcb79b63b5a9d3c46c53c0b522. Scope is shared backing services; product fixes belong to owners. This is AI-assisted technical review preparation, not human approval.
+
+| Prior finding / source        | Candidate disposition                                                                                                                           | Evidence owner/gate                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| PLT-R01 registry / PB-12      | Versioned names, isolated DB/roles/vhosts/buckets; examples and fixtures in contracts                                                           | Ishara / PLT-08/09/10 G2                  |
+| PLT-R02 / R03 PB-14           | Exact release candidate and doc-only license review; guard default + quota, price, usage and denial contract; actual model/budget/price unknown | Ishara / PLT-12/13 before real traffic    |
+| PLT-R04 Folio CI              | Separate scoped key, CI cap nested under project; trusted isolated execution route, no untrusted PR secrets                                     | Isuru / PLT-02/06; Ishara / PLT-13, G2/G3 |
+| PLT-R05 rollback              | Isuru/Nadeesha must bind exact approved action, revision/GitOps pointer and reject unauthorized/stale request                                   | PLT-02/07 G1/G4                           |
+| PLT-R06 eval                  | Preserve Sentinel-compatible root schema; observability lead owns fixtures and denominators                                                     | Nadeesha / PLT-03/16 G1/G3                |
+| PLT-R07 queue                 | Durable classic queue, stable envelope ID, five failures, outbox-confirmed retry and parking, crash recovery                                    | Ishara / PLT-09, product owners G2        |
+| PLT-R08 DB / Sentinel R-4     | Six product DBs; isolated roles, candidate 121 of 200 slots; memory and independent pool-fault proof                                            | Ishara / PLT-08/17 G2/G4                  |
+| PLT-R09 capacity              | Minimal single-instance mandatory profile, bounded KEDA settings; optional combined PB-03 separate                                              | All / PLT-11/17 G4                        |
+| PLT-R10/R11 telemetry/network | OTLP language-neutral; actual network/role deny tests; PLT-02/03 own implementation contracts                                                   | Isuru/Nadeesha / PLT-04/14/15 G2          |
+| PLT-R12/R13                   | Guard 4–6h estimate; timebox/reallocate with team if needed; no live deploy required for G1                                                     | All / PLT-13 and team G1/G2               |
+| Folio ADR-006 / FR-EX-04      | Same bounded ordered image input for both tiers, stronger retry in product; validate both models and 45 MiB body                                | Isuru + Ishara / PLT-12 G2                |
+| Sentinel R-5/R-6              | Two queues, one actions executor; model header/cost/preflight contract; product must fix outbox and stale claims, unknown usage and 429 mapping | Nadeesha + Ishara / PLT-09/12/13 G2       |
+
+| Acceptance check | Review result / pending evidence                                                                                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PLT-01-TC-01     | Technical design mapping prepared against baseline/SRS and consumer requests. Traceability and contracts cover PB-12/13/14; peer approval pending.                                                    |
+| PLT-01-TC-02     | Source/document review and explicit implementation validation plans completed; actual build, capabilities, price and budget-concurrency probes Not run. Do not enable paid or unverified free routes. |
+| PLT-01-TC-03     | Two actual peer reviews and joint approval pending. Original baseline unchanged.                                                                                                                      |
+
+**Closure:** both Isuru and Nadeesha must approve shared interfaces (or record objections/owners/gates) and link actual PR/review. PLT-02/03 are concurrent leads' decisions, not owned by PLT-01; exact delivery/observability acceptance cannot be fabricated. Record the team G1 review and resulting design decisions. Implementation probes are prerequisites for live adoption, not evidence that G1 is deployed.
 
 ## 12. Requirement traceability and acceptance
 
@@ -573,4 +600,4 @@ A separate [requirements traceability matrix](requirements-traceability.md) expa
 - Sentinel SRS pp. 2–9; Sentinel Architecture & Build Prompt pp. 3–5, 17–18, 39–40, 47–49; [verification report](https://github.com/Triad-Weave/sentinel-incident-response-platform/blob/chore/initial-import/docs/verification-report.md). PLT-03 reconciles the Sentinel observability design and registry schema with the observability lead.
 - [Neon updated free storage](https://neon.com/blog/neon-free-plan-1-gb-per-project), [LiteLLM config](https://docs.litellm.ai/docs/proxy/configs), [providers](https://docs.litellm.ai/docs/providers), [budgets](https://docs.litellm.ai/docs/proxy/users), [OpenRouter limits](https://openrouter.ai/pricing), checked 2026-12-04. Provider limits and model support change.
 
-The Lumen owner has agreed the overall direction; specific contracts and implementation selections remain pending peer agreement, mentor design review and measured implementation verification. Deployment and review evidence are tracked against the corresponding gates.
+The Lumen owner has agreed the overall direction; this candidate revision requires peer agreement and measured implementation verification. Deployment and review evidence are tracked against the corresponding gates.

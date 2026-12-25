@@ -1,6 +1,6 @@
 # Shared consumer contracts
 
-Status: v0.1.0 design proposal, contract v1; no service addresses, schemas or credentials are live. Approve with the three leads at G1. Product-specific code consumes these boundaries; providers own the actual configuration. Examples are illustrative contracts, not deployable manifests.
+Status: v0.1.1 G1 candidate, contract v1; no service addresses, schemas or credentials are live. Review with the three leads at G1; both peer approvals remain outstanding. Product-specific code consumes these boundaries; providers own the actual configuration. Examples are illustrative contracts, not deployable manifests.
 
 ## 1. Project registry
 
@@ -16,7 +16,7 @@ Gateway metadata and optional eval store have separate platform-owned databases.
 
 ## 2. Queue protocol
 
-Suggested JSON envelope:
+Candidate v1 JSON envelope (synthetic examples):
 
 ```json
 {
@@ -30,11 +30,11 @@ Suggested JSON envelope:
 }
 ```
 
-AMQP message persistent, content-type application/json; broker scoped publish/consume permissions; event ID immutable across redelivery; generation changes only on deliberate replay/new processing. No document content, provider keys or arbitrary URLs in envelopes. Product owns payload validation, durable failed-delivery accounting, fencing/claims, deduplication and outbox. Retry delay starts at 5s for Lumen with exponential jitter capped at 5 min, five failures total; other products choose their delays under common bounded policy. Permanent failures may terminate early. ACK only after committed result or recoverable retry/parking; malformed messages park and alert. Product-level stronger-model retry and transport retry are distinct. Parked Folio jobs remain visible until controlled replay/resolution; Lumen can reconcile valid dead letters into durable audit before ACK, retaining malformed entries. Metrics include queue depth, unacked count, oldest age, retries and DLQ depth. Broker loss and node loss are separate from worker process crash; verify persistence, not HA.
+AMQP delivery mode 2, content-type application/json, message_id = event_id. Each registered queue uses durable direct exchange `<queue>.exchange`, routing key `<queue>`, and durable parking exchange `<queue>.dlx`, routing key and queue `<queue>.dlq`. Project vhosts are /lumen, /folio, /sentinel (URI-encode slash in AMQP DSN); broker scoped publish/consume permissions; event ID immutable across redelivery; generation changes only on deliberate replay/new processing. No document content, provider keys or arbitrary URLs in envelopes. Product owns payload validation, durable failed-delivery accounting, fencing/claims, deduplication and outbox. Retry delay starts at 5s for Lumen with exponential jitter capped at 5 min, five failures total; Folio and Sentinel retain five failures and may choose their bounded delays. Permanent failures may terminate early. ACK only after committed result or recoverable retry/parking; malformed messages park and alert. Product-level stronger-model retry and transport retry are distinct. Parked Folio jobs remain visible until controlled replay/resolution; Lumen can reconcile valid dead letters into durable audit before ACK, retaining malformed entries. Metrics include queue depth, unacked count, oldest age, retries and DLQ depth. Broker loss and node loss are separate from worker process crash; verify persistence, not HA.
 
 ## 3. Storage and scaling
 
-Private S3 buckets; scoped credentials, server-assigned keys, checksum and version/immutability policy. Lumen supports signed staging only with tested max-size enforcement, expiry, host/path signing and CORS; API fallback enforces byte limit while streaming. Finalize checks permission and exact stored bytes; never expose write grant to immutable originals. Folio owns invoice original dedupe and audit. The platform supplies bucket provisioning and connectivity, not manifests or document DB. PVC storage and cleanup policy explicitly separate referenced objects and abandoned staging. KEDA RabbitMQ trigger reads backlog under scoped credentials; Lumen 1–5, Sentinel investigations 1–2, Folio min/max decided with its owner. Bounded prefetch, in-flight accounting, cooldown and graceful shutdown tested. Pool/concurrency budgets and gateway quotas constrain effective scale.
+Private S3 buckets; scoped credentials, server-assigned keys, checksum and version/immutability policy. Lumen uses authenticated bounded API staging for initial integration; signed staging is optional only with tested max-size enforcement, expiry, host/path signing and CORS; API fallback enforces byte limit while streaming. Finalize checks permission and exact stored bytes; never expose write grant to immutable originals. Folio owns invoice original dedupe and audit. Follow Folio ADR-006: 10 MiB source, 1–10 PDF pages, ordered PNG data URLs at high detail, max 2,048 px edge, 32 MiB total encoded images before base64, max 45 MiB serialized request, one active document per worker with proposed 1 GiB limit. These are consumer limits pending capability and memory checks, not accepted provider capacities. The platform supplies bucket provisioning and connectivity, not manifests or document DB. PVC storage and cleanup policy explicitly separate referenced objects and abandoned staging. KEDA RabbitMQ trigger reads backlog under scoped credentials; Lumen 1–5, Sentinel investigations 1–2, Folio initial 1–2 proposed subject to owner approval and memory test. Bounded prefetch, in-flight accounting, cooldown and graceful shutdown tested. Pool/concurrency budgets and gateway quotas constrain effective scale.
 
 ## 4. Model gateway
 
@@ -42,24 +42,24 @@ Private S3 buckets; scoped credentials, server-assigned keys, checksum and versi
 
 Use one OpenAI-compatible endpoint for `/v1/chat/completions` and `/v1/embeddings`. Products select a logical alias; platform admin selects provider and exact model ID in versioned catalog. Approved capabilities and pricing are part of catalog, not inferred from name.
 
-| Alias                                   | Required capabilities                        | Feature tag examples       | Priority       |
-| --------------------------------------- | -------------------------------------------- | -------------------------- | -------------- |
-| lumen-embedding                         | batch embeddings, stable dimension/revision  | ingestion, query_embedding | Must           |
-| lumen-chat                              | streaming and parseable citation records     | answer                     | Must           |
-| lumen-judge                             | text judge                                   | judge                      | Should         |
-| folio-tier1                             | fixed schema; images or agreed preprocessing | extract_tier1, ci          | Must           |
-| folio-tier2                             | stronger extraction, same schema/input       | extract_tier2, ci          | Must           |
-| sentinel-agent                          | tool calling and structured finding          | investigation              | Must           |
-| sentinel-judge                          | hypothesis scoring                           | judge                      | Should         |
-| sentinel-postmortem / sentinel-followup | generation                                   | postmortem, followup       | Should / Could |
+| Alias                                   | Required capabilities                              | Feature tag examples       | Priority       |
+| --------------------------------------- | -------------------------------------------------- | -------------------------- | -------------- |
+| lumen-embedding                         | batch embeddings, stable dimension/revision        | ingestion, query_embedding | Must           |
+| lumen-chat                              | streaming and parseable citation records           | answer                     | Must           |
+| lumen-judge                             | text judge                                         | judge                      | Should         |
+| folio-tier1                             | fixed schema; ordered PNG image input              | extract_tier1, ci          | Must           |
+| folio-tier2                             | stronger extraction, same schema/ordered PNG input | extract_tier2, ci          | Must           |
+| sentinel-agent                          | tool calling and structured finding                | investigation              | Must           |
+| sentinel-judge                          | hypothesis scoring                                 | judge                      | Should         |
+| sentinel-postmortem / sentinel-followup | generation                                         | postmortem, followup       | Should / Could |
 
-A provider can support only some capabilities. Verify exact model and endpoint with actual smoke calls, streaming usage, batch dimensions, multimodal payload and schema/tools. Use compatible feature tags from Sentinel's existing design; exact header/metadata mapping is to be agreed. Example LiteLLM route (not a complete deployment):
+A provider can support only some capabilities. Verify exact model and endpoint with actual smoke calls, streaming usage, batch dimensions, multimodal payload and schema/tools. Canonical candidate header is X-LLM-Feature (existing Sentinel worker uses it). Require a feature allowed for the authenticated project, alias and key scope. Use X-Request-ID for caller correlation; generate and return a canonical UUID if absent and reject collisions under the same project, or return the existing accounting record without dispatching again. Neither header authorizes access. Example LiteLLM route (not a complete deployment):
 
 ```yaml
 model_list:
   - model_name: lumen-chat
     litellm_params:
-      model: "openrouter/nvidia/nemotron-3.5-super-vl:free"
+      model: "<approved-provider>/<approved-chat-model>"
       api_key: os.environ/OPENROUTER_API_KEY
 
 general_settings:
@@ -71,11 +71,19 @@ Other supported route prefixes include `openai/`, `gemini/`, `anthropic/`, `open
 
 ### 4.2 Request/usage contract
 
-Authenticate project from gateway key; never trust caller-supplied project identity. Require allowed feature tag, request ID, alias, bounded input and output; product keeps correlation ID and per-call usage metadata. Gateway returns ordinary OpenAI-compatible content/stream plus agreed usage/cost metadata or authenticated usage lookup by request ID. Record actual provider/model and route revision, attempts, input/output/cached tokens where available, actual cost, latency, budget period and outcome. Define missing usage as unknown, not zero. No raw prompts, documents, invoice images, secrets or Sentinel truth in logs/reports. Stream interruption/retry and cancellation have explicit accounting. Errors distinguish unauthorized/forbidden model, invalid capability, rate limit, daily budget exhausted, upstream unavailable, timeout, malformed output and ledger unavailable; product treats budget exhaustion visibly, not as infinite immediate retry. The proposed common status/code mapping and usage semantics are specified in [shared services §5](shared-services.md#5-llm-gateway); approve the adapter fixtures before integration.
+Authenticate project from gateway key; never trust caller-supplied project identity. Require allowed feature tag, request ID, alias, bounded input and output; product keeps correlation ID and per-call usage metadata. Gateway returns ordinary OpenAI-compatible content/stream with canonical X-Request-ID and authoritative usage/cost metadata; define scoped lookup and preflight below. Record actual provider/model and route revision, attempts, input/output/cached tokens where available, actual cost, latency, budget period and outcome. Define missing usage as unknown, not zero. No raw prompts, documents, invoice images, secrets or Sentinel truth in logs/reports. Stream interruption/retry and cancellation have explicit accounting. Errors distinguish unauthorized/forbidden model, invalid capability, rate limit, daily budget exhausted, upstream unavailable, timeout, malformed output and ledger unavailable; product treats budget exhaustion visibly, not as infinite immediate retry. The proposed common status/code mapping and usage semantics are specified in [shared services §5](shared-services.md#5-llm-gateway); approve the adapter fixtures before integration.
+
+**Candidate v1 wire fixtures** (see [fixtures](fixtures/plt-01-contracts.json); validate at PLT-12/13):
+
+- Client base URL includes /v1; POST relative /chat/completions or /embeddings. Bearer key derives project and allowed features. X-LLM-Feature is required; reject missing/unknown or incompatible alias/feature. CI uses a separate scoped Folio key and feature ci, with both parent project and CI caps applied. Enable optional aliases only when approved. Do not accept a caller-supplied project override. Request limits and model revision come from catalog, not the caller.
+- Successful nonstream content includes OpenAI usage plus gateway object: request_id, project, feature, alias, provider, model, route_revision, price_revision, attempts, cost_usd (decimal string or null), latency_ms, budget_period (UTC date), outcome and usage_status (known/unknown). X-LLM-Cost-USD may duplicate known cost for existing Sentinel consumers; absent if unknown. Standard token fields are null/absent when unknown, never invented zeroes. Clients must distinguish 429 BUDGET_EXHAUSTED from 429 RATE_LIMITED by safe error code.
+- GET /v1/usage/{request_id} returns the authenticated project's canonical accounting record (including token counts, attempt and settlement state); 404 for other-project/unknown IDs. An in-flight record can be pending/unknown; poll boundedly, never repeat the provider call to obtain usage. After streaming starts, forward compatible content deltas and terminal usage when supported, then [DONE] only on successful completion; on failure emit an SSE data record carrying the typed error envelope and close without successful DONE. Clients treat absent DONE, typed terminal error or disconnect as incomplete and consult usage lookup. No raw upstream error/prompt.
+- GET /v1/budget returns project-local advisory daily cap, spent, reserved, remaining and reset time (daily_budget_usd, spent_usd, reserved_usd, remaining_usd, reset_at); remaining = max(0, cap − spent − reserved), amounts decimal strings. Folio CI key sees the tighter CI/project allowance and no other project details; disabled/unconfigured or unavailable ledger returns typed 503, never an optimistic remaining amount. This supports Sentinel's preflight, but a snapshot never reserves capacity; each POST still admits atomically.
+- Sentinel's branch uses X-LLM-Feature, gateway.cost_usd or X-LLM-Cost-USD and /v1/budget; its current consumer treats every 429 as budget exhaustion and defaults missing usage/cost to zero. Nadeesha must align the consumer before G2/G3, including bounded max_tokens, per-request remaining cap and fail-closed preflight. Interface agreement is not proof the existing development shim enforces real budgets.
 
 ### 4.3 Hard budget admission
 
-Proposed daily UTC boundary, separate project quotas, distinct Folio CI scope within total budget, and global/provider RPM/TPM/RPD bounds even at zero price. For bounded paid requests reserve conservative worst-case cost atomically before dispatch; reject when spend + reservations + new estimate exceeds limit; charge actual cost and settle reservation on durable completion. Reserve each retry or explicitly include worst-case retry costs in reservation. Keep uncertain/in-flight reservations until reconciliation; never treat a timeout as proof no upstream cost. If price is unknown or ledger is unavailable, fail closed. Verify selected LiteLLM release and license; use native enforcement only if concurrent/restart/stream tests pass. Minimal gateway guard is fallback, not a second public model route. Test 3 concurrent requests with only one affordable, exhausted budget, next-day reset, cancellation, missing usage, retry, service restart, separate CI allowance, cross-key model rejection and zero-cost quotas. Do not invent daily dollar amounts; team confirms budget after measuring actual workloads. Sentinel R-6 estimates about $10 on eval days (30 x $0.35 = $10.50 upper estimate, before judge/overhead); SRS target is $0.25 average per investigation, not daily budget. Folio CI target <=$0.50 and <=10 min per gate; avoid comparing incomparable configurations or leaking CI keys to untrusted PRs. Lumen target $0.03 average per answer (query embedding plus generation) and 300 documents indexed <=15 min; test provider capacity separately.
+Selected candidate daily UTC boundary, separate project quotas, distinct Folio CI scope within total budget, and global/provider RPM/TPM/RPD bounds even at zero price. For bounded paid requests reserve conservative worst-case cost atomically before dispatch; reject when spend + reservations + new estimate exceeds limit; charge actual cost and settle reservation on durable completion. Reserve each retry or explicitly include worst-case retry costs in reservation. Keep uncertain/in-flight reservations until reconciliation; never treat a timeout as proof no upstream cost. If price is unknown or ledger is unavailable, fail closed. Verify selected LiteLLM release and license; use a minimal atomic admission guard by default. Use native enforcement instead only if licensed and concurrent/restart/stream tests prove the same contract. The guard is internal to one gateway boundary, not a second public model route. Test 3 concurrent requests with only one affordable, exhausted budget, next-day reset, cancellation, missing usage, retry, service restart, separate CI allowance, cross-key model rejection and zero-cost quotas. No paid dispatch or unverified free route is enabled by default; team confirms specific caps and provider-account quotas after workload and price review. Daily budgets are not average cost targets. Sentinel R-6 estimates about $10 on eval days (30 x $0.35 = $10.50 upper estimate, before judge/overhead); SRS target is $0.25 average per investigation, not daily budget. Folio CI target <=$0.50 and <=10 min per gate; avoid comparing incomparable configurations or leaking CI keys to untrusted PRs. Lumen target $0.03 average per answer (query embedding plus generation) and 300 documents indexed <=15 min; test provider capacity separately.
 
 ```mermaid
 %%{init: {"sequence":{"wrap":true,"width":105,"actorMargin":28,"messageMargin":32,"diagramMarginX":12,"actorFontSize":14,"messageFontSize":14,"noteFontSize":13,"boxMargin":8},"themeVariables":{"actorBkg":"#17405c","actorBorder":"#63b3ed","actorTextColor":"#ffffff","activationBkgColor":"#344538","activationBorderColor":"#8dcc92","labelBoxBkgColor":"#48385c","labelBoxBorderColor":"#c5a5ed","labelTextColor":"#ffffff","noteBkgColor":"#594323","noteBorderColor":"#e5b66a","noteTextColor":"#ffffff"}}}%%
@@ -119,9 +127,11 @@ The following registry is a design example, not a deployable configuration. `sch
 
 ```yaml
 schema_version: 1
+contract_version: 1
 projects:
   lumen:
     namespaces: [lumen]
+    broker_vhost: /lumen
     databases:
       - name: lumen
         extensions: [vector]
@@ -144,12 +154,16 @@ projects:
       receiver_ref: lumen-webhook
   folio:
     namespaces: [folio]
+    broker_vhost: /folio
     databases:
       - name: folio
         roles: [folio_migrate, folio_api, folio_worker]
     queues:
       - name: folio.invoices
         dlq: folio.invoices.dlq
+        min_replicas: 1
+        max_replicas: 2
+        prefetch: 1
     buckets:
       - name: folio-invoices
         private: true
@@ -162,22 +176,28 @@ projects:
       receiver_ref: folio-webhook
   sentinel:
     namespaces: [shop, sentinel, sentinel-chaos]
+    broker_vhost: /sentinel
     databases:
       - name: orders
-        roles: [orders_app]
+        roles: [orders_migrate, orders_app]
       - name: payments
-        roles: [payments_app]
+        roles: [payments_migrate, payments_app]
       - name: sentinel
-        roles: [sentinel_api, sentinel_worker, sentinel_actuator]
+        roles:
+          [sentinel_migrate, sentinel_api, sentinel_worker, sentinel_actuator]
       - name: chaos
-        roles: [chaos_rw]
+        roles: [chaos_migrate, chaos_rw]
     queues:
       - name: sentinel.investigations
         dlq: sentinel.investigations.dlq
         min_replicas: 1
         max_replicas: 2
+        prefetch: 1
       - name: sentinel.actions
         dlq: sentinel.actions.dlq
+        min_replicas: 1
+        max_replicas: 1
+        prefetch: 1
     buckets: []
     gateway:
       aliases: [sentinel-agent]
@@ -188,7 +208,7 @@ projects:
       receiver_ref: sentinel-webhook
 ```
 
-Folio worker limits, actual budget policies, alert URLs, migration roles for Sentinel, secrets and approved model mapping must be supplied before admission. No secret values appear in the registry. Gateway/observability service databases are platform-owned, outside product registrations. Publish schema plus valid/invalid fixtures; reject incompatible major versions, allow documented additive fields only, and version changes through two-peer review. Keep a migration window for old queue/eval records; never silently reinterpret old messages or reports.
+Folio worker limits and Sentinel migration-role names are candidates pending their owner confirmation. Actual budget policies, alert URLs, secret references and verified model mapping are required before live admission. No secret values appear in the registry. Gateway/observability service databases are platform-owned, outside product registrations. Publish schema plus valid/invalid fixtures; reject incompatible major versions, allow documented additive fields only, and version changes through two-peer review. Keep a migration window for old queue/eval records; never silently reinterpret old messages or reports.
 
 | Binding       | Product consumes                                                                  | Owner                      |
 | ------------- | --------------------------------------------------------------------------------- | -------------------------- |
@@ -200,8 +220,8 @@ Folio worker limits, actual budget policies, alert URLs, migration roles for Sen
 | Alerts/eval   | scoped webhook / eval key and versioned HTTP contract                             | Observability              |
 | Deployment    | Helm dependency version, registry image SHA, release pointer, namespace           | Delivery                   |
 
-Environment variable names are proposed canonical bindings, not product refactor mandates; map existing product configuration without creating competing provider implementations. Establish contract fixtures in `contracts/` after G1. Source-of-truth metadata is registry configuration; credentials are secret references. Product-specific migrations, payloads and authorization remain local.
+Environment variable names are proposed canonical bindings, not product refactor mandates; map existing product configuration without creating competing provider implementations. The [G1 contract fixtures](fixtures/plt-01-contracts.json) are documentation-only examples; PLT-08–13 implement and test actual provisioning and adapters. PLT-03 owns canonical eval schema fixtures. Source-of-truth metadata is registry configuration; credentials are secret references. Product-specific migrations, payloads and authorization remain local.
 
 ## 8. Remaining acceptance decisions
 
-All three review registry names, provider capabilities, secrets and endpoints, connection/pool limits, retry topology, MinIO build/ingress, exact gateway budget mechanism and amounts, Folio multimodal/CI route, telemetry/eval/alert schema and rollback security. Record actual review PR/meeting evidence and due gates. The platform repo is authoritative after agreement; replace Lumen's provider-side `docs/shared-services.md` with a link rather than maintaining divergent copies. Product docs retain consumer-specific configuration. G1 does not require live platform, G2 does. See [architecture](architecture.md) and [implementation plan](implementation-plan.md).
+All three review the candidate registry, DB pool ceilings, durable retry topology, API-first private storage, model wire fixtures and guard policy. Actual image/digest, quotas, exact model IDs/prices and capacity tests belong to PLT-08–13. PLT-02/03 own CI/ingress/rollback and telemetry/eval/alert exact contracts; do not infer approval of pending proposals. Record actual review PR/meeting evidence and due gates. The platform repo is authoritative after agreement; replace Lumen's provider-side `docs/shared-services.md` with a link rather than maintaining divergent copies. Product docs retain consumer-specific configuration. G1 does not require live platform, G2 does. See [architecture](architecture.md) and [implementation plan](implementation-plan.md).

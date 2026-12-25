@@ -34,22 +34,22 @@ Approximate 10/10/2/2 platform hours per week per member; design 8h plus early 2
 
 ## Lumen parallel work
 
-| Existing issue | Can start before complete platform?             | Required shared interface for acceptance         |
-| -------------- | ----------------------------------------------- | ------------------------------------------------ |
-| LUM-01         | Yes                                             | G1 contract agreement and actual reviews         |
-| LUM-02         | Yes                                             | Shared Helm/CI/GitOps for deployment (PLT-04–07) |
-| LUM-03         | Yes, freeze before tuning                       | Eval schema (PLT-03/16) for final reporting      |
-| LUM-04         | Yes, disposable pgvector tests                  | PLT-08 roles, network                            |
-| LUM-05         | Yes, local disposable S3 tests                  | PLT-10 and PLT-08                                |
-| LUM-06         | Yes, local RabbitMQ/tests                       | PLT-09/08/10                                     |
-| LUM-07         | Yes, parser/index fixture tests                 | PLT-12/13 real embeddings and PLT-08/11          |
-| LUM-08         | Yes, real local DB and deterministic embeddings | PLT-08/12/13                                     |
-| LUM-09         | Yes, fixture stream tests                       | PLT-12/13 and delivery ingress                   |
-| LUM-10         | Yes, deterministic crash/retry tests            | PLT-08–11 and real integrated recovery           |
-| LUM-11         | Runner/fixtures yes                             | PLT-12/13/16 real runs                           |
-| LUM-12         | Instrumentation yes                             | PLT-14/15 and network policies                   |
-| LUM-13         | Development tuning after dataset freeze         | Actual platform and real eval                    |
-| LUM-14         | Draft docs yes                                  | G4 all Must evidence                             |
+| Existing issue | Can start before complete platform?             | Required shared interface for acceptance                 |
+| -------------- | ----------------------------------------------- | -------------------------------------------------------- |
+| LUM-01         | Yes                                             | G1 candidate, contract agreement and actual peer reviews |
+| LUM-02         | Yes                                             | Shared Helm/CI/GitOps for deployment (PLT-04–07)         |
+| LUM-03         | Yes, freeze before tuning                       | Eval schema (PLT-03/16) for final reporting              |
+| LUM-04         | Yes, disposable pgvector tests                  | PLT-08 roles, network                                    |
+| LUM-05         | Yes, local disposable S3 tests                  | PLT-10 and PLT-08                                        |
+| LUM-06         | Yes, local RabbitMQ/tests                       | PLT-09/08/10                                             |
+| LUM-07         | Yes, parser/index fixture tests                 | PLT-12/13 real embeddings and PLT-08/11                  |
+| LUM-08         | Yes, real local DB and deterministic embeddings | PLT-08/12/13                                             |
+| LUM-09         | Yes, fixture stream tests                       | PLT-12/13 and delivery ingress                           |
+| LUM-10         | Yes, deterministic crash/retry tests            | PLT-08–11 and real integrated recovery                   |
+| LUM-11         | Runner/fixtures yes                             | PLT-12/13/16 real runs                                   |
+| LUM-12         | Instrumentation yes                             | PLT-14/15 and network policies                           |
+| LUM-13         | Development tuning after dataset freeze         | Actual platform and real eval                            |
+| LUM-14         | Draft docs yes                                  | G4 all Must evidence                                     |
 
 By G2 demonstrate real upload, queue, index and scoped cited answer. Full app not required before G2. Keep Lumen Next.js/FastAPI/SQLAlchemy, PostgreSQL sessions, PDF/Markdown only, 300-document batch, owner-agreed defaults. No extra format or changed SRS. Never make direct upstream model calls even during development; use mock gateway fixtures or a local instance of the same platform gateway. Product-local disposable service instances are for tests only, not alternate delivery infrastructure. Run actual cluster/model acceptance, not fixture-only tests.
 
@@ -69,7 +69,7 @@ Planned implementation layout: `docs/`, `config/`, `charts/service-lib/`, `platf
 | Day 11–15 G3 | PLT-16 shared history; complete CI allowance and eval hook; actual results with all three products                                                                 | Publish model-run results and reviewed baseline targets                           |
 | Day 16–20 G4 | PLT-17 fresh clone, resource and recovery reports, safe rollback, review and demo                                                                                  | All Musts proven; Should/Could explicitly deferred when necessary                 |
 
-The 24-hour platform allowance per member is approximate, not a guarantee. Each ticket has an estimate, assigned owner and acceptance checkpoint. A failed feasibility spike triggers a scope/effort review with all leads and mentor; split work into sub-issues if a branch exceeds five working days. Do not drop a mandatory capability to preserve a numeric estimate. PLT-17 is assigned to all three members, with each owning their component evidence; test each product in its own repository, with shared infrastructure evidence linked here.
+The 24-hour platform allowance per member is approximate, not a guarantee. Each ticket has an estimate, assigned owner and acceptance checkpoint. A failed feasibility spike triggers a scope/effort review with all leads; split work into sub-issues if a branch exceeds five working days. Do not drop a mandatory capability to preserve a numeric estimate. PLT-17 is assigned to all three members, with each owning their component evidence; test each product in its own repository, with shared infrastructure evidence linked here.
 
 ## Workflow and repository policy
 
